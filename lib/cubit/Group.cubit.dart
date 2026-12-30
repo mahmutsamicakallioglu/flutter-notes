@@ -1,29 +1,35 @@
 import 'dart:convert';
 
-import 'package:bloc/bloc.dart';
 import 'package:blog/models/Group.model.dart';
-import 'package:shared_preferences/shared_preferences.dart'; // Import your Group model
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class GroupCubit extends Cubit<List<Group>> {
   SharedPreferences? prefs;
 
-  GroupCubit() : super([]) {
-    init();
+  GroupCubit({bool autoInit = true}) : super([]) {
+    if (autoInit) {
+      init();
+    }
   }
 
-  void init() async {
+  Future<void> init() async {
     prefs = await SharedPreferences.getInstance();
     getGroups();
   }
 
-  void clear() async {
+  void clear() {
     emit([]);
+    prefs?.remove('groups');
   }
 
   void getGroups() {
-    final List<String> groupsString = prefs!.getStringList('groups') ?? [];
+    final activePrefs = prefs;
+    if (activePrefs == null) return;
+
+    final List<String> groupsString = activePrefs.getStringList('groups') ?? [];
     final List<Group> groups = groupsString.map((groupString) {
-      return Group.fromJson(jsonDecode(groupString));
+      return Group.fromJson(jsonDecode(groupString) as Map<String, dynamic>);
     }).toList();
 
     emit(groups);
@@ -39,7 +45,8 @@ class GroupCubit extends Cubit<List<Group>> {
 
   void update(Group updatedGroup) {
     final currentState = List<Group>.from(state);
-    final index = currentState.indexWhere((_group) => _group.id == updatedGroup.id);
+    final index =
+        currentState.indexWhere((existing) => existing.id == updatedGroup.id);
     if (index != -1) {
       currentState[index] = updatedGroup;
       emit(currentState);
@@ -49,18 +56,20 @@ class GroupCubit extends Cubit<List<Group>> {
 
   void delete(Group group) {
     final currentState = List<Group>.from(state);
-    currentState.removeWhere((_group) => _group.id == group.id);
+    currentState.removeWhere((existing) => existing.id == group.id);
     emit(currentState);
 
     _saveToPrefs(currentState);
   }
 
   void _saveToPrefs(List<Group> groups) {
+    final activePrefs = prefs;
+    if (activePrefs == null) return;
+
     final List<String> groupsString = groups.map((group) {
       return jsonEncode(group.toJson());
     }).toList();
 
-    prefs!.setStringList('groups', groupsString);
+    activePrefs.setStringList('groups', groupsString);
   }
 }
-
