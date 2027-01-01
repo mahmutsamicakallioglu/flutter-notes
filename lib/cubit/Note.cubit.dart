@@ -1,29 +1,38 @@
-import 'package:bloc/bloc.dart';
+import 'dart:convert';
+
 import 'package:blog/models/Group.model.dart';
 import 'package:blog/models/Note.model.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'dart:convert'; // For json encode & decode
 
 class NoteCubit extends Cubit<List<Note>> {
   SharedPreferences? prefs;
 
-  NoteCubit() : super([]) {
-    init();
+  NoteCubit({bool autoInit = true}) : super([]) {
+    if (autoInit) {
+      init();
+    }
   }
 
-  void init() async {
+  Future<void> init() async {
     prefs = await SharedPreferences.getInstance();
-    getNotes(); // Load notes from SharedPreferences
+    getNotes();
   }
 
-  void clear() async {
+  void clear() {
     emit([]);
+    prefs?.remove('notes');
   }
 
   void getNotes() {
-    final String storedData = prefs!.getString('notes') ?? '[]';
-    final List<dynamic> jsonData = json.decode(storedData);
-    final List<Note> loadedNotes = jsonData.map((jsonItem) => Note.fromJson(jsonItem)).toList();
+    final activePrefs = prefs;
+    if (activePrefs == null) return;
+
+    final String storedData = activePrefs.getString('notes') ?? '[]';
+    final List<dynamic> jsonData = json.decode(storedData) as List<dynamic>;
+    final List<Note> loadedNotes = jsonData
+        .map((jsonItem) => Note.fromJson(jsonItem as Map<String, dynamic>))
+        .toList();
 
     emit(loadedNotes);
   }
@@ -56,24 +65,48 @@ class NoteCubit extends Cubit<List<Note>> {
     final currentState = List<Note>.from(state);
     final index = currentState.indexWhere((element) => element.id == note.id);
     if (index != -1) {
-      currentState[index].removeGroup(group);
+      currentState[index].removeGroupById(group.id);
       emit(currentState);
       _saveToPrefs();
     }
   }
 
   void removeGroup(Group group) {
+    removeGroupById(group.id);
+  }
+
+  void removeGroupById(String groupId) {
     final currentState = List<Note>.from(state);
-    for (var note in currentState) {
-      note.removeGroup(group);
+    for (final note in currentState) {
+      note.removeGroupById(groupId);
     }
     emit(currentState);
     _saveToPrefs();
   }
 
-  void _saveToPrefs() {
-    final String jsonData = json.encode(state.map((note) => note.toJson()).toList());
-    prefs!.setString('notes', jsonData);
+  void syncGroup(Group updatedGroup) {
+    final currentState = List<Note>.from(state);
+    bool changed = false;
+    for (final note in currentState) {
+      for (int i = 0; i < note.groups.length; i++) {
+        if (note.groups[i].id == updatedGroup.id) {
+          note.groups[i] = updatedGroup;
+          changed = true;
+        }
+      }
+    }
+    if (changed) {
+      emit(currentState);
+      _saveToPrefs();
+    }
   }
 
+  void _saveToPrefs() {
+    final activePrefs = prefs;
+    if (activePrefs == null) return;
+
+    final String jsonData =
+        json.encode(state.map((note) => note.toJson()).toList());
+    activePrefs.setString('notes', jsonData);
+  }
 }

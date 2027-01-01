@@ -1,5 +1,6 @@
 
 import 'package:blog/cubit/Group.cubit.dart';
+import 'package:blog/cubit/Note.cubit.dart';
 import 'package:blog/models/Group.model.dart';
 import 'package:blog/service/Snackbar.service.dart';
 import 'package:blog/ui/list/ColorPickerListView.dart';
@@ -125,6 +126,7 @@ class _GroupCreationPageState extends State<GroupCreationPage> {
       group!.icon = _selectedIcon;
 
       context.read<GroupCubit>().update(group!);
+      context.read<NoteCubit>().syncGroup(group!);
 
       Navigator.pop(context);
 
