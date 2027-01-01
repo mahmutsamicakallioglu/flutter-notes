@@ -1,30 +1,82 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
-import 'package:flutter/material.dart';
-import 'package:flutter_test/flutter_test.dart';
-
+import 'package:blog/cubit/Group.cubit.dart';
+import 'package:blog/cubit/Note.cubit.dart';
 import 'package:blog/main.dart';
+import 'package:blog/models/Group.model.dart';
+import 'package:blog/models/Note.model.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  group('Issue #4 — Uygulama Acilis ve Navigasyon Regresyon Testleri (AK7, AK8)', () {
+    setUp(() {
+      SharedPreferences.setMockInitialValues({});
+    });
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    testWidgets(
+      'T1 [Regresyon / AK7-AK8]: MyApp MultiBlocProvider ile hatasiz baslar ve ana ekran bilesenlerini gosterir',
+      (WidgetTester tester) async {
+        final noteCubit = NoteCubit();
+        final groupCubit = GroupCubit();
+        await tester.pump();
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+        await tester.pumpWidget(
+          MultiBlocProvider(
+            providers: [
+              BlocProvider<NoteCubit>.value(value: noteCubit),
+              BlocProvider<GroupCubit>.value(value: groupCubit),
+            ],
+            child: const MyApp(),
+          ),
+        );
+        await tester.pumpAndSettle();
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+        expect(find.text('Notes'), findsOneWidget);
+        expect(find.text('No notes available'), findsOneWidget);
+
+        await noteCubit.close();
+        await groupCubit.close();
+      },
+    );
+
+    testWidgets(
+      'T2 [Regresyon / AK7]: Settings sekmesi ve Clear All Data sifirlama akisi mevcut davranisi bozmadan calisir',
+      (WidgetTester tester) async {
+        final noteCubit = NoteCubit();
+        final groupCubit = GroupCubit();
+        await tester.pump();
+
+        groupCubit.add(Group(id: 'g-reg', name: 'Regresyon Grubu'));
+        noteCubit.add(Note(title: 'Regresyon Notu', content: '[{"insert":"Test\\n"}]'));
+
+        await tester.pumpWidget(
+          MultiBlocProvider(
+            providers: [
+              BlocProvider<NoteCubit>.value(value: noteCubit),
+              BlocProvider<GroupCubit>.value(value: groupCubit),
+            ],
+            child: const MyApp(),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Regresyon Notu'), findsOneWidget);
+
+        // Alt gezinme cubugu yalnizca ikon gosterir (etiket metni yoktur)
+        await tester.tap(find.byIcon(Icons.settings));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Clear All Data'), findsOneWidget);
+        await tester.tap(find.text('Clear All Data'));
+        await tester.pumpAndSettle();
+
+        expect(noteCubit.state, isEmpty);
+        expect(groupCubit.state, isEmpty);
+
+        await noteCubit.close();
+        await groupCubit.close();
+      },
+    );
   });
 }
