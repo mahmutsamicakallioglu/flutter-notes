@@ -106,5 +106,25 @@ void main() {
       expect(noteOver.title, equals('12345678901234567890...'));
       expect(noteExact.groups, isEmpty);
     });
+
+    test('T6 [Kod Incelemesi / Olumsuz-Sinir]: Bozuk createdAt dizgesi cokmez ve addGroup mukerrer ID eklemez', () {
+      final brokenJsonNote = Note.fromJson({
+        'id': 'note-broken-date',
+        'title': 'Tarih Testi',
+        'description': '',
+        'content': '',
+        'createdAt': 'gecersiz-tarih-formati',
+      });
+
+      expect(brokenJsonNote.id, equals('note-broken-date'));
+      expect(brokenJsonNote.createdAt, isNotNull);
+
+      final group1 = Group(id: 'grp-dup', name: 'Okul');
+      final group2SameId = Group(id: 'grp-dup', name: 'Okul Kopya');
+      brokenJsonNote.addGroup(group1);
+      brokenJsonNote.addGroup(group2SameId);
+
+      expect(brokenJsonNote.groups.length, equals(1));
+    });
   });
 }

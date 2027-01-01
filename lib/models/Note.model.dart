@@ -61,8 +61,12 @@ class Note {
     return content;
   }
 
+  // Kimlik esitligi yalnizca degismez id alani uzerinden tanimlanmistir;
+  // title/content gibi alanlar degisse bile ayni kayit eslesmeye devam eder.
   void addGroup(Group group) {
-    groups.add(group);
+    if (!groups.any((existing) => existing.id == group.id)) {
+      groups.add(group);
+    }
   }
 
   void removeGroup(Group group) {
@@ -85,7 +89,7 @@ class Note {
       content: (json['content'] as String?) ?? '',
       color: Color((json['color'] as int?) ?? Colors.black.value),
       createdAt: json['createdAt'] != null
-          ? DateTime.parse(json['createdAt'] as String)
+          ? DateTime.tryParse(json['createdAt'].toString()) ?? DateTime.now()
           : null,
     );
 
