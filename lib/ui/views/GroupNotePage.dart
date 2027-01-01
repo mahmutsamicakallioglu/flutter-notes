@@ -20,17 +20,15 @@ class GroupNotePage extends StatelessWidget {
       appBar: AppBar(
         forceMaterialTransparency: true,
         centerTitle: false,
-        title: Text(group.name), // You can customize this title
+        title: Text(group.name),
         leading: IconButton(
-          icon: Icon(Icons.arrow_back),
+          icon: const Icon(Icons.arrow_back),
           onPressed: () => Navigator.of(context).pop(),
         ),
-        // edit
         actions: [
           IconButton(
-            icon: Icon(Icons.edit),
+            icon: const Icon(Icons.edit),
             onPressed: () {
-              // Go to the edit group page
               GoRouter.of(context).push('/add-group', extra: group);
             },
           )
@@ -43,7 +41,6 @@ class GroupNotePage extends StatelessWidget {
             NoteListView(
               groupQuery: group,
               onLongPress: (note) {
-                // Go to the edit note page
                 showModalBottomSheet(
                   context: context,
                   builder: (context) {
@@ -52,33 +49,39 @@ class GroupNotePage extends StatelessWidget {
                       children: [
                         ListTile(
                           leading: const Icon(Icons.group, color: Colors.black),
-                          title: const Text('Remove from group', style: TextStyle(color: Colors.black)),
+                          title: const Text(
+                            'Remove from group',
+                            style: TextStyle(color: Colors.black),
+                          ),
                           onTap: () {
-                            // cubit remove note from group
-                            context.read<NoteCubit>().removeFromGroup(note, group);
+                            note.groups.removeWhere(
+                              (existing) => existing.id == group.id,
+                            );
+                            context
+                                .read<NoteCubit>()
+                                .removeFromGroup(note, group);
                             Navigator.of(context).pop();
                           },
                         ),
                       ],
-                      
                     );
                   },
                 );
-              }
+              },
             ),
             Positioned(
               left: 0,
               right: 0,
               bottom: 0,
               child: Container(
-                height: 100, // Adjust the height as needed
+                height: 100,
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     begin: Alignment.bottomCenter,
                     end: Alignment.topCenter,
                     colors: [
                       Colors.white.withOpacity(0.3),
-                      Colors.white.withOpacity(0), // Fade out effect
+                      Colors.white.withOpacity(0),
                     ],
                   ),
                 ),
