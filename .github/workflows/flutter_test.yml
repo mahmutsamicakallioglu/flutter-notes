@@ -1,0 +1,38 @@
+name: Flutter PR Tests
+
+on:
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter 3.22.2
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.22.2'
+          channel: 'stable'
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Execute automated test suite
+        run: |
+          ran=0
+          for f in test/note_group_model_test.dart test/quill_search_test.dart test/tag_picker_widget_test.dart; do
+            if [ -f "$f" ]; then
+              flutter test --reporter expanded "$f"
+              ran=1
+            fi
+          done
+          if [ -f "test/tag_picker_widget_test.dart" ]; then
+            flutter test --reporter expanded test/widget_test.dart
+          fi
+          if [ "$ran" -eq 0 ]; then
+            flutter test --reporter expanded
+          fi
